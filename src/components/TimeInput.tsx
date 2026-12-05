@@ -80,7 +80,7 @@ export const TimeInput = ({
                 fontSize,
                 minHeight: fieldHeight,
               },
-              
+
               '& .MuiPickersSectionList-root, & .MuiPickersInputBase-input, & input':
                 {
                   fontSize,
