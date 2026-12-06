@@ -9,16 +9,40 @@ permissions:
   pull-requests: write
 
 jobs:
+  dependabot-eligibility:
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Read verified Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
+
+      - name: Mark eligible for auto-merge
+        if: >-
+          steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
+          startsWith(steps.metadata.outputs.dependency-type, 'direct:') &&
+          (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+           steps.metadata.outputs.update-type == 'version-update:semver-minor')
+        run: echo 'Direct npm patch or minor update'
+
   preview-and-test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     env:
       FIREBASE_PROJECT_ID: time-97992
+      USE_FIREBASE_PREVIEW: ${{ github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -41,16 +65,20 @@ jobs:
         run: npm run build
 
       - name: Write Firebase service account to file
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         run: |
           echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}" | base64 --decode > service-account.json
 
       - name: Install Firebase CLI
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         run: npm install -g firebase-tools
 
       - name: Install jq
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         run: sudo apt-get install jq -y
 
       - name: Deploy to Firebase Preview Channel
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         id: deploy_preview
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
@@ -67,11 +95,12 @@ jobs:
           echo "PREVIEW_URL=$PREVIEW_URL" >> $GITHUB_OUTPUT
 
       - name: Show Preview URL
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         run: |
           echo "Preview URL: ${{ steps.deploy_preview.outputs.PREVIEW_URL }}"
 
-
       - name: Comment Preview URL on PR
+        if: env.USE_FIREBASE_PREVIEW == 'true'
         uses: marocchino/sticky-pull-request-comment@v2
         with:
           header: 'Preview Environment'
@@ -82,12 +111,10 @@ jobs:
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps
 
-      - name: Run Playwright tests against Preview
+      - name: Run Playwright tests
         env:
           BASE_URL: ${{ steps.deploy_preview.outputs.PREVIEW_URL }}
-        run: |
-          echo "Running Playwright against $BASE_URL"
-          npx playwright test
+        run: npx playwright test
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

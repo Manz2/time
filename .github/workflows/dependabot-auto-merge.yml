@@ -1,0 +1,80 @@
+name: Dependabot Auto-Merge
+
+on:
+  workflow_run:
+    workflows: ['PR Preview + Playwright']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.repository == 'Manz2/time' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      # Use GitHub's run and PR metadata. Never check out PR code in this workflow.
+      - name: Merge the verified Dependabot commit
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs")
+          if ! jq -e '
+            any(.jobs[]; .name == "preview-and-test" and .conclusion == "success") and
+            any(.jobs[] | select(.name == "dependabot-eligibility") | .steps[];
+                .name == "Mark eligible for auto-merge" and .conclusion == "success")
+          ' <<< "$jobs" > /dev/null; then
+            exit 0
+          fi
+
+          prs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base=main -f head="$GITHUB_REPOSITORY_OWNER:$HEAD_BRANCH")
+          pr_number=$(jq -r --arg sha "$HEAD_SHA" '
+            .[] | select(.user.login == "dependabot[bot]" and .head.sha == $sha and .draft == false) | .number
+          ' <<< "$prs")
+          if [[ -z "$pr_number" ]]; then
+            exit 0
+          fi
+
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr_number/files" --jq '.[].filename')
+          if [[ -z "$files" ]] || grep -qvxE 'package(-lock)?\.json' <<< "$files"; then
+            exit 0
+          fi
+
+          result=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr_number/merge" \
+            -f merge_method=squash -f sha="$HEAD_SHA")
+          jq -e '.merged == true' <<< "$result" > /dev/null
+          echo 'merged=true' >> "$GITHUB_OUTPUT"
+
+  run-main-workflows:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: [deploy-production.yml, release.yml]
+    steps:
+      # A merge with GITHUB_TOKEN does not run push-triggered workflows.
+      - name: Dispatch workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ matrix.workflow }}
+        run: gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main
