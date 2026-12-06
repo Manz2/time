@@ -8,8 +8,18 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   timeout: 50_000,
+  webServer:
+    process.env.CI && !process.env.BASE_URL
+      ? {
+          command:
+            'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
+          url: 'http://127.0.0.1:4173',
+        }
+      : undefined,
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:5173',
+    baseURL:
+      process.env.BASE_URL ||
+      (process.env.CI ? 'http://127.0.0.1:4173' : 'http://localhost:5173'),
     trace: 'on-first-retry',
     headless: true,
     screenshot: 'only-on-failure',

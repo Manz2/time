@@ -9,15 +9,9 @@ updates:
       time: '06:00'
     allow:
       - dependency-type: 'direct'
+    commit-message:
+      prefix: 'chore'
     versioning-strategy: increase-if-necessary
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
-
-automerged_updates:
-  - match:
-      dependency_type: 'direct'
-      update_type: 'version-update:semver-minor'
-  - match:
-      dependency_type: 'direct'
-      update_type: 'version-update:semver-patch'
