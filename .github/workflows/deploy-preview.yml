@@ -17,18 +17,23 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+    outputs:
+      eligible: ${{ steps.eligible.outputs.eligible }}
     steps:
       - name: Read verified Dependabot metadata
         id: metadata
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
 
       - name: Mark eligible for auto-merge
+        id: eligible
         if: >-
           steps.metadata.outputs.package-ecosystem == 'npm_and_yarn' &&
           startsWith(steps.metadata.outputs.dependency-type, 'direct:') &&
           (steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
            steps.metadata.outputs.update-type == 'version-update:semver-minor')
-        run: echo 'Direct npm patch or minor update'
+        run: |
+          echo 'Direct npm patch or minor update'
+          echo 'eligible=true' >> "$GITHUB_OUTPUT"
 
   preview-and-test:
     runs-on: ubuntu-latest
@@ -122,3 +127,65 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  # Merges eligible Dependabot PRs once preview-and-test has passed in this same run.
+  # This replaces the earlier workflow_run trigger, which never fired for Dependabot runs.
+  dependabot-auto-merge:
+    needs: [dependabot-eligibility, preview-and-test]
+    if: >-
+      github.repository == 'Manz2/time' &&
+      needs.dependabot-eligibility.outputs.eligible == 'true' &&
+      needs.preview-and-test.result == 'success' &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+    steps:
+      # Use GitHub's PR metadata only. Never check out PR code in this job.
+      - name: Merge the verified Dependabot commit
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+          if ! jq -e --arg sha "$HEAD_SHA" '
+            .state == "open" and .draft == false and
+            .user.login == "dependabot[bot]" and .head.sha == $sha
+          ' <<< "$pr" > /dev/null; then
+            echo 'PR changed or is no longer a mergeable Dependabot PR'
+            exit 0
+          fi
+
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --jq '.[].filename')
+          if [[ -z "$files" ]] || grep -qvxE 'package(-lock)?\.json' <<< "$files"; then
+            echo 'PR touches files other than package.json / package-lock.json'
+            exit 0
+          fi
+
+          result=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/merge" \
+            -f merge_method=squash -f sha="$HEAD_SHA")
+          jq -e '.merged == true' <<< "$result" > /dev/null
+          echo 'merged=true' >> "$GITHUB_OUTPUT"
+
+  run-main-workflows:
+    needs: dependabot-auto-merge
+    if: needs.dependabot-auto-merge.outputs.merged == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: [deploy-production.yml, release.yml]
+    steps:
+      # A merge with GITHUB_TOKEN does not run push-triggered workflows.
+      - name: Dispatch workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ matrix.workflow }}
+        run: gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main
