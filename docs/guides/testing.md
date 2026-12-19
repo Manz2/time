@@ -1,12 +1,12 @@
 # Testing
 
-|              | Unit / component                                   | End-to-end                                             |
-| ------------ | -------------------------------------------------- | ------------------------------------------------------ |
-| Tool         | Jest + React Testing Library                       | Playwright                                             |
-| Location     | `src/**/*.test.ts(x)`                              | `tests/*.spec.ts`                                      |
-| Runs against | jsdom                                              | PR preview, staging, live (smoke)                      |
-| Gate         | 100 % coverage (`jest.config.js`)                  | All projects green                                     |
-| Report       | [Coverage](https://manz2.github.io/time/coverage/) | [Playwright](https://manz2.github.io/time/playwright/) |
+|              | Unit / component                                | End-to-end                                             |
+| ------------ | ----------------------------------------------- | ------------------------------------------------------ |
+| Tool         | Jest + React Testing Library                    | Playwright                                             |
+| Location     | `src/**/*.test.ts(x)`                           | `tests/*.spec.ts`                                      |
+| Runs against | jsdom                                           | PR preview, staging, live (smoke)                      |
+| Gate         | 100 % coverage (`jest.config.js`)               | All projects green                                     |
+| Report       | [Codecov](https://app.codecov.io/gh/Manz2/time) | [Playwright](https://manz2.github.io/time/playwright/) |
 
 ## Guidelines
 

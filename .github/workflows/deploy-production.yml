@@ -71,13 +71,6 @@ jobs:
       - name: Run unit tests
         run: npm run test:coverage
 
-      - name: Upload coverage HTML report
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/lcov-report/
-          retention-days: 7
-
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
         with:
@@ -198,12 +191,6 @@ jobs:
           name: playwright-prod-report
           path: reports
 
-      - name: Download coverage report artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage-report
-
       - name: Generate changelog from GitHub releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -230,11 +217,10 @@ jobs:
       - name: Build MkDocs
         run: mkdocs build --clean --strict
 
-      - name: Add Playwright and coverage reports to the site
+      - name: Add Playwright report to the site
         run: |
-          mkdir -p site/playwright site/coverage
+          mkdir -p site/playwright
           cp -r reports/playwright-report/* site/playwright/
-          cp -r coverage-report/* site/coverage/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
