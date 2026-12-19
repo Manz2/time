@@ -15,30 +15,35 @@ This project demonstrates a complete CI/CD setup built around GitHub Actions. Th
     - Publish Playwright reports as build artifacts
 
 2. Production Deployment Workflow
-Triggered on pushes to main:
-    - Install dependencies
-    - Lint and test
+Triggered on pushes to main (and dispatched after Dependabot auto-merges). Only one production run is active at a time (`concurrency: production`); a newer run waits instead of racing.
+    - Run semantic-release (see below), so the build knows its version
+    - Install dependencies, lint, unit tests, security audit
     - Upload coverage to Codecov
-    - Build production output
-    - Deploy to Firebase Hosting
-    - Run Playwright tests against production
-    - Publish reports and documentation to GitHub Pages
+    - Build once, with the release tag stamped into the app (`__APP_VERSION__`)
+    - Deploy that build to the Firebase `staging` channel
+    - Run the full Playwright suite against staging
+    - Promote the exact staging build to live (`firebase hosting:clone`)
+    - Smoke test live with Playwright (Chromium)
+    - If the live smoke test fails: automatically roll back live to the version that was live before
+    - Generate the release notes page from GitHub Releases and publish reports and documentation to GitHub Pages
 
 3. Scheduled Dependency Updates
 Dependabot runs weekly to update direct dependencies except major versions.
 
-## Automated Release Workflow
+## Automated Release
 
-Releases are fully automated and triggered on each push to the `main` branch.  
-The CI pipeline executes semantic-release, which performs the following steps:
+Releases are fully automated and run as the first job of the production workflow on `main`.
+semantic-release performs the following steps:
 
 1. **Analyze commit messages** using the Conventional Commits format.
 2. **Determine the next version** (patch, minor, major).
-3. **Update the changelog** (`docs/changelog.md`) using the official changelog plugin.
-4. **Update `package.json`** with the new version number.
-5. **Create and push a Git tag** for the release.
-6. **Create a GitHub Release** including auto-generated release notes.
-7. **Commit updated files** back to the repository.
+3. **Create a Git tag** for the release.
+4. **Create a GitHub Release** including auto-generated release notes.
+
+Nothing is committed back to `main` (the branch is protected). Instead:
+
+- The app version comes from the latest tag (`git describe --tags`) at build time and is shown in the app.
+- The release notes page (`docs/changelog.md`) is generated from GitHub Releases when the docs are deployed.
 
 ### Branch Strategy
 Release automation only runs on the `main` branch.  
@@ -84,13 +89,17 @@ Developer -> GitHub : Merge to main branch
 
 ' Production Pipeline
 GitHub -> "GitHub Actions\nProd Workflow" : Trigger
+"GitHub Actions\nProd Workflow" -> "semantic-release" : Tag + GitHub Release
 "GitHub Actions\nProd Workflow" -> Node : Install deps
 "GitHub Actions\nProd Workflow" -> ESLint : Run lint
 "GitHub Actions\nProd Workflow" -> Jest : Run tests with coverage
 "GitHub Actions\nProd Workflow" -> Codecov : Upload coverage
-"GitHub Actions\nProd Workflow" -> Vite : Build production output
-"GitHub Actions\nProd Workflow" -> Firebase : Deploy Production
-"GitHub Actions\nProd Workflow" -> Playwright : Run E2E tests\nagainst Production
+"GitHub Actions\nProd Workflow" -> Vite : Build once (with version)
+"GitHub Actions\nProd Workflow" -> Firebase : Deploy staging channel
+"GitHub Actions\nProd Workflow" -> Playwright : Run E2E tests\nagainst staging
+"GitHub Actions\nProd Workflow" -> Firebase : Promote staging to live
+"GitHub Actions\nProd Workflow" -> Playwright : Smoke test live
+"GitHub Actions\nProd Workflow" -> Firebase : Roll back on failure
 "GitHub Actions\nProd Workflow" -> GitHubPages : Publish Playwright reports
 
 ' Dependabot

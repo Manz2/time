@@ -8,6 +8,11 @@ permissions:
   contents: read
   pull-requests: write
 
+# A new push to the PR replaces the run that is still testing the old commit.
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   dependabot-eligibility:
     if: >-
@@ -172,20 +177,16 @@ jobs:
           jq -e '.merged == true' <<< "$result" > /dev/null
           echo 'merged=true' >> "$GITHUB_OUTPUT"
 
-  run-main-workflows:
+  run-production-workflow:
     needs: dependabot-auto-merge
     if: needs.dependabot-auto-merge.outputs.merged == 'true'
     runs-on: ubuntu-latest
     permissions:
       actions: write
-    strategy:
-      fail-fast: false
-      matrix:
-        workflow: [deploy-production.yml, release.yml]
     steps:
       # A merge with GITHUB_TOKEN does not run push-triggered workflows.
-      - name: Dispatch workflow on main
+      # deploy-production.yml also runs the release first.
+      - name: Dispatch production workflow on main
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW: ${{ matrix.workflow }}
-        run: gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main
+        run: gh workflow run deploy-production.yml --repo "$GITHUB_REPOSITORY" --ref main

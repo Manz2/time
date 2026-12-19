@@ -7,25 +7,66 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
+# One production run at a time. A newer run waits instead of racing the
+# running one; GitHub keeps only the newest waiting run, which builds the
+# latest main anyway.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+env:
+  FIREBASE_PROJECT_ID: time-97992
+  FIREBASE_SITE_ID: time-97992
+  LIVE_URL: https://time-97992.web.app
 
 jobs:
-  build-and-deploy:
+  # Runs first, so the build below can stamp the new version into the app.
+  release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 25
+
+      - name: Run semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx --yes semantic-release@25
+
+  build-test-promote:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the app version
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 25
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
 
       - name: Run unit tests
         run: npm run test:coverage
@@ -35,44 +76,110 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
+      - name: Security audit
+        run: npm audit --omit=dev
+
+      - name: Determine app version
+        run: |
+          git fetch --tags --force
+          echo "APP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"
+
+      # Built once. Exactly this build is tested on staging and then promoted.
       - name: Build project
         run: npm run build
 
       - name: Write Firebase service account to file
         run: |
           echo "${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}" | base64 --decode > service-account.json
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$GITHUB_WORKSPACE/service-account.json" >> "$GITHUB_ENV"
 
-      - name: Install Firebase CLI
-        run: npm install -g firebase-tools
-
-      - name: Deploy to Firebase Hosting (Prod)
-        env:
-          GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
+      - name: Deploy to staging channel
+        id: staging
         run: |
-          firebase deploy --only hosting --project time-97992 --non-interactive
+          npx firebase hosting:channel:deploy staging \
+            --project "$FIREBASE_PROJECT_ID" \
+            --expires 30d \
+            --non-interactive \
+            --json > staging.json
+          url=$(jq -r '.result[].url' staging.json)
+          test -n "$url" && test "$url" != null
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Staging: $url ($APP_VERSION)"
 
-      - name: Install Playwright Browsers
+      - name: Install Playwright browsers
         run: npx playwright install --with-deps
 
-      - name: Run Playwright tests against Production
+      - name: Run Playwright tests against staging
         env:
-          BASE_URL: https://time-97992.web.app
+          BASE_URL: ${{ steps.staging.outputs.url }}
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report
+        run: npx playwright test
+
+      - name: Remember current live version
+        id: previous
         run: |
-          echo "Running Playwright tests against $BASE_URL"
-          npx playwright test
+          npx firebase hosting:channel:list \
+            --project "$FIREBASE_PROJECT_ID" \
+            --site "$FIREBASE_SITE_ID" \
+            --json > channels.json
+          version=$(jq -r '
+            [.. | objects
+              | select((.name? // "" | tostring) | endswith("/channels/live"))
+              | .release.version.name? // empty] | first // empty
+          ' channels.json)
+          echo "Live version before promotion: ${version:-unknown}"
+          echo "version_id=${version##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Promote staging to live
+        id: promote
+        run: |
+          npx firebase hosting:clone \
+            "$FIREBASE_SITE_ID:staging" "$FIREBASE_SITE_ID:live" \
+            --non-interactive
+
+      - name: Smoke test live
+        env:
+          BASE_URL: ${{ env.LIVE_URL }}
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-live
+        run: npx playwright test --project=chromium
+
+      - name: Roll back live to previous version
+        if: failure() && steps.promote.outcome == 'success' && steps.previous.outputs.version_id != ''
+        env:
+          PREVIOUS_VERSION: ${{ steps.previous.outputs.version_id }}
+        run: |
+          echo "::error::Live smoke test failed, rolling back to $PREVIOUS_VERSION"
+          npx firebase hosting:clone \
+            "$FIREBASE_SITE_ID@$PREVIOUS_VERSION" "$FIREBASE_SITE_ID:live" \
+            --non-interactive
+
+      - name: Remove service account file
+        if: always()
+        run: rm -f service-account.json
 
       - name: Upload Playwright report as artifact
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-prod-report
-          path: playwright-report/
+          path: |
+            playwright-report/
+            playwright-report-live/
           retention-days: 7
 
   deploy-pages:
-    needs: build-and-deploy
+    needs: build-test-promote
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout
@@ -82,12 +189,25 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: playwright-prod-report
-          path: playwright-report
+          path: reports
+
+      - name: Generate changelog from GitHub releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo '# Release Notes'
+            echo
+            echo '_Generated from [GitHub Releases](https://github.com/${{ github.repository }}/releases) on every deployment._'
+            echo
+            gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | ((.body // "## \(.tag_name)") | gsub("(?m)^#"; "##")) + "\n"'
+          } > docs/changelog.md
 
       - name: Setup Python for MkDocs
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
       - name: Install MkDocs + plugins
         run: |
@@ -99,7 +219,7 @@ jobs:
       - name: Combine Playwright report into MkDocs site
         run: |
           mkdir -p site/playwright
-          cp -r playwright-report/* site/playwright/
+          cp -r reports/playwright-report/* site/playwright/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
