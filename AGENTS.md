@@ -23,7 +23,7 @@ Run lint, unit tests and build before every commit. Run `mkdocs build --strict` 
 ## Rules
 
 - Business logic goes in `src/util/` as pure functions; components in `src/components/` stay presentational.
-- Every new branch of code needs a test; coverage must stay at 100 %.
+- **100 % test coverage is mandatory, no exceptions.** Every new line and branch needs a test; never lower the thresholds in `jest.config.js` or exclude code to reach them. CI fails below 100 %.
 - Use stable `data-testid`s and `aria-label`s for anything interactive.
 - PR titles follow Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:` …); they decide the release version.
 - Never commit to `main`, never edit `docs/changelog.md` (generated from GitHub Releases), never bump `package.json` version.
