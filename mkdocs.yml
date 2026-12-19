@@ -77,5 +77,5 @@ nav:
       - Testing: guides/testing.md
   - Reports:
       - E2E (Playwright): https://manz2.github.io/time/playwright/
-      - Coverage (Jest): https://manz2.github.io/time/coverage/
+      - Coverage (Codecov): https://app.codecov.io/gh/Manz2/time
   - Release Notes: changelog.md

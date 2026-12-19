@@ -7,7 +7,7 @@ flowchart LR
     subgraph gh["GitHub"]
         repo["Repository<br/>main + PR branches"]
         actions["GitHub Actions"]
-        pages["GitHub Pages<br/>docs · playwright · coverage"]
+        pages["GitHub Pages<br/>docs · playwright report"]
     end
     subgraph fb["Firebase Hosting · time-97992"]
         prev["pr-&lt;n&gt; channels"]
