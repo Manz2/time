@@ -31,4 +31,6 @@ PR titles follow [Conventional Commits](https://www.conventionalcommits.org/); t
 
 ## Docs
 
+Rules for keeping docs in sync (also for coding agents) are in [`AGENTS.md`](https://github.com/Manz2/time/blob/main/AGENTS.md).
+
 Edit Markdown in `docs/`, diagrams are Mermaid code blocks. PRs build the site with `--strict`; the production workflow publishes it to [GitHub Pages](https://manz2.github.io/time/).
