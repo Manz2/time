@@ -1,9 +1,9 @@
-import { Box, Tooltip } from '@mui/material';
+import { Box, Tooltip, Typography } from '@mui/material';
 
 export const GitHub = () => {
   return (
-    <Tooltip title="GitHub Repository">
-      <Box sx={{ marginTop: 4 }}>
+    <Box sx={{ marginTop: 4, textAlign: 'center' }}>
+      <Tooltip title="GitHub Repository">
         <a
           href="https://github.com/Manz2/time"
           target="_blank"
@@ -17,7 +17,15 @@ export const GitHub = () => {
             data-testid="github-image"
           />
         </a>
-      </Box>
-    </Tooltip>
+      </Tooltip>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        component="p"
+        data-testid="app-version"
+      >
+        {__APP_VERSION__}
+      </Typography>
+    </Box>
   );
 };

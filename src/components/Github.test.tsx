@@ -26,4 +26,9 @@ describe('GitHub component', () => {
     expect(img).toBeInTheDocument();
     expect(img).toHaveAttribute('src', '/github.png');
   });
+
+  it('shows the app version', () => {
+    render(<GitHub />);
+    expect(screen.getByTestId('app-version')).toHaveTextContent('v9.9.9-test');
+  });
 });

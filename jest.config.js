@@ -1,5 +1,8 @@
 export default {
   testEnvironment: 'jsdom',
+  globals: {
+    __APP_VERSION__: 'v9.9.9-test',
+  },
   transform: {
     '^.+\\.(ts|tsx)$': [
       'ts-jest',
