@@ -1,40 +1,81 @@
-site_name: Time App
-site_description: Moderne Zeitrechner-App mit React, Jest, Playwright und CI/CD
+site_name: Time
+site_description: Architecture and developer documentation of the Time working-hours calculator
 site_author: Erik
+site_url: https://manz2.github.io/time/
 repo_url: https://github.com/Manz2/time
 repo_name: Manz2/time
+edit_uri: edit/main/docs/
+copyright: MIT licensed · Built with MkDocs
 
 theme:
   name: material
+  custom_dir: docs/overrides
+  palette:
+    scheme: slate
+    primary: custom
+    accent: custom
+  font:
+    text: Space Grotesk
+    code: JetBrains Mono
+  icon:
+    logo: material/clock-time-four-outline
+    repo: fontawesome/brands/github
+  favicon: assets/favicon.svg
   features:
     - navigation.instant
+    - navigation.tracking
     - navigation.sections
-    - navigation.tabs
-    - search.highlight
-    - content.code.copy
-    - content.tabs.link
-    - toc.integrate
+    - navigation.top
     - navigation.footer
+    - navigation.indexes
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+
+extra_css:
+  - assets/theme.css
 
 plugins:
   - search
-  - awesome-pages
 
 markdown_extensions:
   - admonition
-  - codehilite
-  - footnotes
+  - attr_list
+  - md_in_html
+  - tables
   - toc:
-      permalink: true
-  - plantuml_markdown:
-      server: "https://www.plantuml.com/plantuml"
+      permalink: '#'
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 nav:
-  - Home: index.md
-  - Architecture: architecture.md
-  - CI/CD: cicd.md
-  - Tests:
-      - Unit Tests: unit-tests.md
-      - Playwright E2E: playwright.md
+  - Overview: index.md
+  - Architecture:
+      - 1 · Goals & Constraints: architecture/goals.md
+      - 2 · Context & Scope: architecture/context.md
+      - 3 · Building Blocks: architecture/building-blocks.md
+      - 4 · Runtime View: architecture/runtime.md
+      - 5 · Deployment & Delivery: architecture/deployment.md
+      - 6 · Cross-cutting Concepts: architecture/concepts.md
+      - 7 · Decisions: architecture/decisions.md
+      - 8 · Risks & Debt: architecture/risks.md
+  - Guides:
+      - Development: guides/development.md
+      - Testing: guides/testing.md
+  - Reports:
+      - E2E (Playwright): https://manz2.github.io/time/playwright/
+      - Coverage (Jest): https://manz2.github.io/time/coverage/
   - Release Notes: changelog.md
-  - DEV Tips: dev-tips.md

@@ -1,0 +1,324 @@
+/* Time docs · custom dark theme ("night shift") */
+
+[data-md-color-scheme='slate'] {
+  --tm-bg: #0b0d12;
+  --tm-surface: #12151d;
+  --tm-surface-2: #181c26;
+  --tm-border: #232838;
+  --tm-text: #e6e8ef;
+  --tm-muted: #8b91a5;
+  --tm-amber: #ffb547;
+  --tm-amber-soft: rgba(255, 181, 71, 0.12);
+  --tm-cyan: #5ee1d8;
+
+  --md-hue: 225;
+  --md-default-bg-color: var(--tm-bg);
+  --md-default-fg-color: var(--tm-text);
+  --md-default-fg-color--light: var(--tm-muted);
+  --md-default-fg-color--lighter: #5b6175;
+  --md-default-fg-color--lightest: var(--tm-border);
+
+  --md-primary-fg-color: var(--tm-bg);
+  --md-primary-fg-color--light: var(--tm-surface);
+  --md-primary-fg-color--dark: var(--tm-bg);
+  --md-primary-bg-color: var(--tm-text);
+  --md-primary-bg-color--light: var(--tm-muted);
+
+  --md-accent-fg-color: var(--tm-amber);
+  --md-accent-fg-color--transparent: var(--tm-amber-soft);
+  --md-typeset-a-color: var(--tm-amber);
+
+  --md-code-bg-color: var(--tm-surface);
+  --md-code-fg-color: #cfd3e0;
+  --md-code-hl-color: var(--tm-amber-soft);
+  --md-code-hl-keyword-color: #c792ea;
+  --md-code-hl-string-color: #a5e075;
+  --md-code-hl-number-color: var(--tm-amber);
+  --md-code-hl-function-color: var(--tm-cyan);
+  --md-code-hl-comment-color: #5b6175;
+
+  --md-footer-bg-color: var(--tm-bg);
+  --md-footer-bg-color--dark: var(--tm-bg);
+
+  --md-admonition-bg-color: var(--tm-surface);
+  --md-typeset-table-color: var(--tm-border);
+
+  /* Mermaid */
+  --md-mermaid-font-family: 'Space Grotesk', sans-serif;
+  --md-mermaid-edge-color: var(--tm-muted);
+  --md-mermaid-node-bg-color: var(--tm-surface-2);
+  --md-mermaid-node-fg-color: var(--tm-text);
+  --md-mermaid-label-bg-color: var(--tm-bg);
+  --md-mermaid-label-fg-color: var(--tm-text);
+  --md-mermaid-sequence-actor-bg-color: var(--tm-surface-2);
+  --md-mermaid-sequence-actor-fg-color: var(--tm-text);
+  --md-mermaid-sequence-actor-border-color: var(--tm-amber);
+  --md-mermaid-sequence-actor-line-color: var(--tm-border);
+  --md-mermaid-sequence-message-line-color: var(--tm-muted);
+  --md-mermaid-sequence-message-fg-color: var(--tm-text);
+  --md-mermaid-sequence-note-bg-color: var(--tm-surface);
+  --md-mermaid-sequence-note-border-color: var(--tm-border);
+  --md-mermaid-sequence-number-bg-color: var(--tm-amber);
+  --md-mermaid-sequence-number-fg-color: var(--tm-bg);
+}
+
+/* Header & tabs: flat, separated by a hairline */
+.md-header,
+.md-tabs {
+  background: rgba(11, 13, 18, 0.85);
+  backdrop-filter: blur(10px);
+  box-shadow: none;
+  border-bottom: 1px solid var(--tm-border);
+}
+.md-header__title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.md-header__button.md-logo .md-icon,
+.md-header__button.md-logo svg {
+  color: var(--tm-amber);
+  fill: var(--tm-amber);
+}
+
+.md-search__form {
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: 8px;
+}
+
+/* Typography */
+.md-typeset {
+  font-size: 0.78rem;
+  line-height: 1.7;
+}
+.md-typeset h1 {
+  font-weight: 700;
+  color: var(--tm-text);
+  letter-spacing: -0.02em;
+}
+.md-typeset h2 {
+  font-weight: 600;
+  margin-top: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--tm-border);
+}
+.md-typeset h2::before {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--tm-amber);
+  vertical-align: middle;
+}
+.md-typeset a:hover {
+  color: var(--tm-cyan);
+}
+.md-typeset code {
+  border: 1px solid var(--tm-border);
+  border-radius: 5px;
+  padding: 0 0.35em;
+}
+.md-typeset pre > code {
+  border: none;
+}
+.md-typeset pre {
+  border: 1px solid var(--tm-border);
+  border-radius: 10px;
+}
+
+/* Navigation */
+.md-nav__link--active,
+.md-nav__item .md-nav__link--active {
+  color: var(--tm-amber);
+  font-weight: 600;
+}
+.md-nav__title {
+  color: var(--tm-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.62rem;
+}
+
+/* Tables */
+.md-typeset table:not([class]) {
+  border: 1px solid var(--tm-border);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 0.72rem;
+}
+.md-typeset table:not([class]) th {
+  background: var(--tm-surface-2);
+  color: var(--tm-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.62rem;
+}
+.md-typeset table:not([class]) tr:hover {
+  background: var(--tm-amber-soft);
+}
+
+/* Admonitions / ADRs */
+.md-typeset .admonition,
+.md-typeset details {
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-left: 3px solid var(--tm-amber);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.md-typeset details > summary {
+  background: transparent !important;
+  font-weight: 600;
+}
+.md-typeset details > summary::before {
+  background-color: var(--tm-amber) !important;
+}
+
+/* Mermaid diagrams sit on a card */
+.md-typeset .mermaid {
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: 12px;
+  padding: 1.2rem;
+  text-align: center;
+}
+
+/* Landing page */
+.hero {
+  position: relative;
+  padding: 3.5rem 2rem 3rem;
+  margin: 0 0 2rem;
+  border: 1px solid var(--tm-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      600px 240px at 85% 0%,
+      rgba(255, 181, 71, 0.18),
+      transparent 70%
+    ),
+    radial-gradient(
+      500px 220px at 0% 100%,
+      rgba(94, 225, 216, 0.1),
+      transparent 70%
+    ),
+    linear-gradient(var(--tm-surface), var(--tm-bg));
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--tm-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--tm-border) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), transparent 80%);
+  pointer-events: none;
+}
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+.md-typeset .hero h1 {
+  font-size: 3rem;
+  margin: 0 0 0.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--tm-amber);
+}
+.md-typeset .hero h1 .headerlink {
+  display: none;
+}
+.hero p {
+  font-size: 0.95rem;
+  color: var(--tm-muted);
+  max-width: 36rem;
+}
+
+.md-typeset .md-button {
+  border-radius: 999px;
+  border-color: var(--tm-border);
+  color: var(--tm-text);
+  font-weight: 600;
+}
+.md-typeset .md-button--primary {
+  background: var(--tm-amber);
+  border-color: var(--tm-amber);
+  color: var(--tm-bg);
+}
+.md-typeset .md-button:hover {
+  border-color: var(--tm-cyan);
+  background: var(--tm-cyan);
+  color: var(--tm-bg);
+}
+
+.md-typeset .grid.cards > ul > li {
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: 12px;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.md-typeset .grid.cards > ul > li:hover {
+  border-color: var(--tm-amber);
+  transform: translateY(-2px);
+  box-shadow: none;
+}
+.md-typeset .grid.cards .twemoji {
+  color: var(--tm-amber);
+}
+
+/* Footer */
+.md-footer {
+  border-top: 1px solid var(--tm-border);
+}
+.md-footer-meta {
+  background: var(--tm-bg);
+}
+.md-typeset .grid.cards > ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.md-typeset .mermaid .cluster rect {
+  fill: var(--tm-bg) !important;
+  stroke: var(--tm-border) !important;
+  rx: 10px;
+}
+.md-typeset table:not([class]) td:first-child code {
+  white-space: nowrap;
+}
+
+.tm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.8rem;
+  margin: 0 0 2rem;
+}
+.md-typeset a.tm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.1rem 1.2rem;
+  background: var(--tm-surface);
+  border: 1px solid var(--tm-border);
+  border-radius: 12px;
+  color: var(--tm-muted);
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.md-typeset a.tm-card strong {
+  color: var(--tm-text);
+  font-size: 0.9rem;
+}
+.md-typeset a.tm-card:hover {
+  border-color: var(--tm-amber);
+  transform: translateY(-2px);
+  color: var(--tm-muted);
+}
+.tm-card__num {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--tm-amber);
+  font-size: 0.7rem;
+}

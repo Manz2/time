@@ -71,6 +71,13 @@ jobs:
       - name: Run unit tests
         run: npm run test:coverage
 
+      - name: Upload coverage HTML report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/lcov-report/
+          retention-days: 7
+
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
         with:
@@ -191,6 +198,12 @@ jobs:
           name: playwright-prod-report
           path: reports
 
+      - name: Download coverage report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage-report
+
       - name: Generate changelog from GitHub releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -207,19 +220,21 @@ jobs:
       - name: Setup Python for MkDocs
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
 
-      - name: Install MkDocs + plugins
-        run: |
-          pip install mkdocs mkdocs-material plantuml-markdown mkdocs-awesome-pages-plugin
+      - name: Install MkDocs
+        run: pip install -r docs/requirements.txt
 
       - name: Build MkDocs
-        run: mkdocs build --clean
+        run: mkdocs build --clean --strict
 
-      - name: Combine Playwright report into MkDocs site
+      - name: Add Playwright and coverage reports to the site
         run: |
-          mkdir -p site/playwright
+          mkdir -p site/playwright site/coverage
           cp -r reports/playwright-report/* site/playwright/
+          cp -r coverage-report/* site/coverage/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
